@@ -7,6 +7,18 @@ document.addEventListener('DOMContentLoaded', loadTasks);
 
 addBtn.addEventListener('click', addTask);
 
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+            .then(registration => {
+                console.log('Service Worker registered with scope:', registration.scope);
+            })
+            .catch(error => {
+                console.error('Service Worker registration failed:', error);
+            });
+    });
+}
+
 function addTask() {
     const taskText = taskInput.value.trim();
     if (taskText === '') return;
@@ -18,9 +30,9 @@ function addTask() {
 
     // Save to browser memory
     saveTaskToLocal(taskText);
-    
+
     // Clear the input
-    taskInput.value = ''; 
+    taskInput.value = '';
 }
 
 function saveTaskToLocal(task) {
@@ -39,9 +51,9 @@ function loadTasks() {
     if (localStorage.getItem('tasks')) {
         tasks = JSON.parse(localStorage.getItem('tasks'));
     }
-    
+
     // Create a list item for every saved task
-    tasks.forEach(function(task) {
+    tasks.forEach(function (task) {
         const li = document.createElement('li');
         li.textContent = task;
         taskList.appendChild(li);
