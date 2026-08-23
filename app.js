@@ -31,15 +31,15 @@ addBtn.addEventListener('click', () => {
     const store = transaction.objectStore('tasks');
     const request = store.add({ text: taskText });
 
-    request.onsuccess = function(event) {
+    request.onsuccess = function (event) {
         // event.target.result holds the new auto-incremented ID
-        const newTaskId = event.target.result; 
-        
+        const newTaskId = event.target.result;
+
         // Render the task on the screen with its new ID
         renderTask(taskText, newTaskId);
     };
-    
-    taskInput.value = ''; 
+
+    taskInput.value = '';
 });
 
 function renderTask(taskText, taskId) {
@@ -51,7 +51,7 @@ function renderTask(taskText, taskId) {
     deleteBtn.textContent = 'X';
     deleteBtn.style.marginLeft = '10px';
     deleteBtn.style.backgroundColor = 'red';
-    
+
     // When clicked, call the delete function and pass the specific ID
     deleteBtn.addEventListener('click', () => {
         deleteTaskFromDB(taskId, li);
@@ -64,17 +64,17 @@ function renderTask(taskText, taskId) {
 function deleteTaskFromDB(taskId, liElement) {
     const transaction = db.transaction(['tasks'], 'readwrite');
     const store = transaction.objectStore('tasks');
-    
+
     // Delete the task using its unique ID
     const request = store.delete(taskId);
 
-    request.onsuccess = function() {
+    request.onsuccess = function () {
         // If the database deletion was successful, remove it from the screen
         liElement.remove();
         console.log(`Task ${taskId} deleted successfully.`);
     };
 
-    request.onerror = function() {
+    request.onerror = function () {
         console.error("Failed to delete task.");
     };
 }
@@ -113,16 +113,61 @@ function saveTaskToDB(taskText) {
 // Function to pull all tasks from the database and display them
 function loadTasks() {
     taskList.innerHTML = ''; // Clear the visual list first
-    
+
     const transaction = db.transaction(['tasks'], 'readonly');
     const store = transaction.objectStore('tasks');
-    const request = store.getAll(); 
+    const request = store.getAll();
 
-    request.onsuccess = function() {
+    request.onsuccess = function () {
         const tasks = request.result;
         tasks.forEach(task => {
             // task.id is generated automatically by IndexedDB
-            renderTask(task.text, task.id); 
+            renderTask(task.text, task.id);
         });
     };
 }
+
+
+// ==========================================
+// PWA INSTALLATION LOGIC
+// ==========================================
+
+// 1. Listen for the browser's install event
+window.addEventListener('beforeinstallprompt', (e) => {
+    // Prevent the default mini-infobar from appearing on mobile
+    e.preventDefault();
+
+    // Save the event so it can be triggered later
+    deferredPrompt = e;
+
+    // Show our custom install button
+    installBtn.style.display = 'block';
+});
+
+// 2. What happens when the user clicks our button
+installBtn.addEventListener('click', async () => {
+    if (deferredPrompt !== null) {
+        // Show the actual browser install prompt
+        deferredPrompt.prompt();
+
+        // Wait for the user to respond to the prompt
+        const { outcome } = await deferredPrompt.userChoice;
+
+        if (outcome === 'accepted') {
+            console.log('User accepted the install prompt');
+        } else {
+            console.log('User dismissed the install prompt');
+        }
+
+        // We've used the prompt, so we must clear it and hide the button
+        deferredPrompt = null;
+        installBtn.style.display = 'none';
+    }
+});
+
+// 3. Hide the button once the app is successfully installed
+window.addEventListener('appinstalled', () => {
+    installBtn.style.display = 'none';
+    deferredPrompt = null;
+    console.log('PWA was installed');
+});
