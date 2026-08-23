@@ -11,7 +11,7 @@ body {
   padding: 20px;
   border-radius: 8px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  width: 300px;
+  width: 340px;
 }
 
 .input-area {
@@ -20,8 +20,15 @@ body {
   margin-bottom: 20px;
 }
 
+.input-area input[type="text"] {
+  flex-grow: 1; /* This tells it to take up all remaining space */
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 16px;
+}
+
 input {
-  flex: 1;
   padding: 8px;
   border: 1px solid #ccc;
   border-radius: 4px;
@@ -48,4 +55,59 @@ li {
   border-radius: 4px;
   display: flex;
   justify-content: space-between;
+}
+
+/* Add to style.css */
+.task-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.task-left-panel {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.task-content {
+  display: flex;
+  align-items: center; /* Vertically centers checkbox and text */
+  gap: 8px; /* Space between checkbox and text */
+}
+
+.task-text {
+  font-size: 16px;
+  /* Removed cursor: pointer since it's no longer clickable */
+}
+
+.task-text.completed {
+  text-decoration: line-through;
+  color: #888;
+}
+
+.task-checkbox {
+  padding: 0;
+  width: 15px;
+  height: 15px;
+  margin: 0px;
+}
+
+.task-meta {
+  font-size: 11px;
+  color: #999;
+  margin-top: 4px;
+}
+
+.task-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.edit-btn {
+  background-color: #ffc107;
+  color: black;
+}
+.delete-btn {
+  background-color: #dc3545;
 }

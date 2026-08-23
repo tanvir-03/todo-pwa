@@ -17,7 +17,7 @@ if ('serviceWorker' in navigator) {
 // ==========================================
 // 2. UI ELEMENTS & FIREBASE CLOUD DATABASE
 // ==========================================
-const { collection, addDoc, deleteDoc, doc, onSnapshot } = window.firestoreLib;
+const { collection, addDoc, deleteDoc, doc, onSnapshot, updateDoc } = window.firestoreLib;
 const db = window.db;
 
 const taskInput = document.getElementById('taskInput');
@@ -33,6 +33,7 @@ addBtn.addEventListener('click', () => { // <-- Removed 'async'
     // Firebase will queue it locally and sync it later automatically.
     addDoc(collection(db, "tasks"), {
         text: taskText,
+        completed: false,
         timestamp: new Date()
     }).catch(e => console.error("Error: ", e));
 
@@ -43,34 +44,125 @@ addBtn.addEventListener('click', () => { // <-- Removed 'async'
 // 2. LISTEN FOR CHANGES (Real-time Sync)
 // onSnapshot runs immediately, AND whenever data changes in the cloud
 onSnapshot(collection(db, "tasks"), (snapshot) => {
-    taskList.innerHTML = ''; // Clear the list
+    taskList.innerHTML = '';
 
-    snapshot.forEach((doc) => {
-        // doc.id is the unique cloud ID
-        // doc.data() contains your object { text: "My Task", timestamp: ... }
-        renderTask(doc.data().text, doc.id);
-    });
+    // Convert snapshot to array and sort by newest first
+    const tasks = [];
+    snapshot.forEach(doc => tasks.push({ id: doc.id, ...doc.data() }));
+    tasks.sort((a, b) => b.timestamp - a.timestamp);
+
+    tasks.forEach(task => renderTask(task));
 });
 
-// 3. RENDER THE UI
-function renderTask(taskText, taskId) {
+// 3. RENDER THE COMPLEX UI
+function renderTask(task) {
     const li = document.createElement('li');
-    li.textContent = taskText;
+    li.className = 'task-item';
 
-    const deleteBtn = document.createElement('button');
-    deleteBtn.textContent = 'X';
-    deleteBtn.style.marginLeft = '10px';
-    deleteBtn.style.backgroundColor = 'red';
+    // The left panel holds the task content (checkbox+text) and the date below it
+    const leftPanel = document.createElement('div');
+    leftPanel.className = 'task-left-panel';
 
-    deleteBtn.addEventListener('click', () => {
-        deleteTaskFromCloud(taskId);
+    // Container for the checkbox and text
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'task-content';
+
+    // 1. Create the Checkbox
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'task-checkbox'
+    checkbox.checked = !!task.completed; // Check it if task is completed
+    checkbox.addEventListener('change', (e) => {
+        // Trigger status update when checked/unchecked
+        toggleTaskStatus(task.id, e.target.checked);
     });
 
-    li.appendChild(deleteBtn);
+    // 2. The actual task text
+    const textSpan = document.createElement('span');
+    textSpan.className = 'task-text';
+    textSpan.textContent = task.text;
+    if (task.completed) {
+        textSpan.classList.add('completed'); // Adds strikethrough
+    }
+
+    contentDiv.appendChild(checkbox);
+    contentDiv.appendChild(textSpan);
+
+    // 3. The Date Bug Fix
+    const metaSpan = document.createElement('div');
+    metaSpan.className = 'task-meta';
+
+    let dateObj;
+    // Check if it's an old Firestore Timestamp (it will have a .toDate() function)
+    if (task.timestamp && typeof task.timestamp.toDate === 'function') {
+        dateObj = task.timestamp.toDate();
+    }
+    // Otherwise, treat it as a standard number/string
+    else if (task.timestamp) {
+        dateObj = new Date(task.timestamp);
+    }
+    // Fallback just in case a task has no timestamp
+    else {
+        dateObj = new Date();
+    }
+
+    metaSpan.textContent = `ID: ${task.id.slice(0, 5)}... | Added: ${dateObj.toLocaleString()}`;
+
+    leftPanel.appendChild(contentDiv);
+    leftPanel.appendChild(metaSpan);
+
+    // Container for buttons
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'task-actions';
+
+    // Edit Button
+    const editBtn = document.createElement('button');
+    editBtn.textContent = 'Edit';
+    editBtn.className = 'edit-btn';
+    editBtn.addEventListener('click', () => {
+        editTask(task.id, task.text);
+    });
+
+    // Delete Button
+    const deleteBtn = document.createElement('button');
+    deleteBtn.textContent = 'X';
+    deleteBtn.className = 'delete-btn';
+    deleteBtn.addEventListener('click', () => {
+        deleteDoc(doc(db, "tasks", task.id));
+    });
+
+    actionsDiv.appendChild(editBtn);
+    actionsDiv.appendChild(deleteBtn);
+
+    li.appendChild(leftPanel);
+    li.appendChild(actionsDiv);
     taskList.appendChild(li);
 }
 
-// 4. DELETE A TASK FROM CLOUD
+// 4. UPDATE FUNCTIONS
+
+// Toggle Done/Undone
+function toggleTaskStatus(taskId, isNowCompleted) {
+    const taskRef = doc(db, "tasks", taskId);
+    updateDoc(taskRef, {
+        completed: isNowCompleted
+    }).catch(e => console.error("Error updating status: ", e));
+}
+
+// Edit Text
+function editTask(taskId, currentText) {
+    const newText = prompt("Edit task:", currentText);
+
+    // Only update if they typed something new and didn't hit cancel
+    if (newText !== null && newText.trim() !== "" && newText !== currentText) {
+        const taskRef = doc(db, "tasks", taskId);
+        updateDoc(taskRef, {
+            text: newText.trim()
+        }).catch(e => console.error("Error updating text: ", e));
+    }
+}
+
+// 5. DELETE A TASK FROM CLOUD
 async function deleteTaskFromCloud(taskId) {
     try {
         // Point exactly to the document and delete it

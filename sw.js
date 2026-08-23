@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-pwa-cache-v4';
+const CACHE_NAME = 'my-pwa-cache-v6';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',
@@ -8,6 +8,9 @@ const ASSETS_TO_CACHE = [
 ];
 
 self.addEventListener('install', event => {
+    // Force the new service worker to take over immediately!
+    self.skipWaiting();
+
     // event.waitUntil keeps the worker in the install phase until the promise resolves
     event.waitUntil(
         caches.open(CACHE_NAME)
@@ -45,6 +48,9 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('activate', event => {
+    // Tell the new service worker to instantly control all open windows/tabs
+    event.waitUntil(self.clients.claim());
+
     event.waitUntil(
         caches.keys().then(cacheNames => {
             return Promise.all(
