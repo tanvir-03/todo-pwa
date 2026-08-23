@@ -14,6 +14,13 @@ body {
   width: 340px;
 }
 
+.install-button {
+  display: none;
+  background-color: #28a745;
+  margin-bottom: 20px;
+  width: 100%;
+}
+
 .input-area {
   display: flex;
   gap: 10px;

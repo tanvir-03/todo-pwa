@@ -1,9 +1,10 @@
-const CACHE_NAME = 'my-pwa-cache-v6';
+const CACHE_NAME = 'my-pwa-cache-v7';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',
     '/style.css',
     '/app.js',
+    '/pwa.js',
     '/offline-image.png'
 ];
 
