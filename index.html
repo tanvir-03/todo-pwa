@@ -36,6 +36,46 @@
         <!-- Tasks will appear here -->
       </ul>
     </div>
-    <script src="app.js"></script>
+    <!-- Add Firebase Core and Firestore -->
+    <script type="module">
+      // Import the functions you need from the SDKs you need
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+      import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-analytics.js";
+
+      // Your web app's Firebase configuration
+      // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+      import {
+        getFirestore,
+        collection,
+        addDoc,
+        getDocs,
+        deleteDoc,
+        doc,
+        onSnapshot,
+      } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+      // Paste YOUR configuration object here (from Step 1)
+      import { firebaseConfig } from "./firebase-config.js";
+
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig);
+      // Initialize Firestore
+      const db = getFirestore(app);
+      // Initialize Analytics
+      const analytics = getAnalytics(app);
+
+      // We are attaching 'db' and the Firestore functions to the global window
+      // so your app.js file can use them.
+      window.db = db;
+      window.firestoreLib = {
+        collection,
+        addDoc,
+        getDocs,
+        deleteDoc,
+        doc,
+        onSnapshot,
+      };
+    </script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>

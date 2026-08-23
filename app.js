@@ -14,123 +14,80 @@ if ('serviceWorker' in navigator) {
     });
 }
 
+// ==========================================
+// 2. UI ELEMENTS & FIREBASE CLOUD DATABASE
+// ==========================================
+const { collection, addDoc, deleteDoc, doc, onSnapshot } = window.firestoreLib;
+const db = window.db;
 
-// ==========================================
-// 2. UI ELEMENTS & EVENT LISTENERS
-// ==========================================
 const taskInput = document.getElementById('taskInput');
 const addBtn = document.getElementById('addBtn');
 const taskList = document.getElementById('taskList');
 
-addBtn.addEventListener('click', () => {
+// 1. ADD A TASK TO CLOUD
+addBtn.addEventListener('click', async () => {
     const taskText = taskInput.value.trim();
     if (taskText === '') return;
 
-    // Save to DB and get the new ID back so we can attach it to the delete button immediately
-    const transaction = db.transaction(['tasks'], 'readwrite');
-    const store = transaction.objectStore('tasks');
-    const request = store.add({ text: taskText });
-
-    request.onsuccess = function (event) {
-        // event.target.result holds the new auto-incremented ID
-        const newTaskId = event.target.result;
-
-        // Render the task on the screen with its new ID
-        renderTask(taskText, newTaskId);
-    };
-
-    taskInput.value = '';
+    try {
+        // Send data to the 'tasks' collection in Firestore
+        await addDoc(collection(db, "tasks"), {
+            text: taskText,
+            timestamp: new Date() // Good practice for sorting later
+        });
+        taskInput.value = '';
+    } catch (e) {
+        console.error("Error adding document: ", e);
+    }
 });
 
+// 2. LISTEN FOR CHANGES (Real-time Sync)
+// onSnapshot runs immediately, AND whenever data changes in the cloud
+onSnapshot(collection(db, "tasks"), (snapshot) => {
+    taskList.innerHTML = ''; // Clear the list
+
+    snapshot.forEach((doc) => {
+        // doc.id is the unique cloud ID
+        // doc.data() contains your object { text: "My Task", timestamp: ... }
+        renderTask(doc.data().text, doc.id);
+    });
+});
+
+// 3. RENDER THE UI
 function renderTask(taskText, taskId) {
     const li = document.createElement('li');
     li.textContent = taskText;
 
-    // Create the delete button
     const deleteBtn = document.createElement('button');
     deleteBtn.textContent = 'X';
     deleteBtn.style.marginLeft = '10px';
     deleteBtn.style.backgroundColor = 'red';
 
-    // When clicked, call the delete function and pass the specific ID
     deleteBtn.addEventListener('click', () => {
-        deleteTaskFromDB(taskId, li);
+        deleteTaskFromCloud(taskId);
     });
 
     li.appendChild(deleteBtn);
     taskList.appendChild(li);
 }
 
-function deleteTaskFromDB(taskId, liElement) {
-    const transaction = db.transaction(['tasks'], 'readwrite');
-    const store = transaction.objectStore('tasks');
-
-    // Delete the task using its unique ID
-    const request = store.delete(taskId);
-
-    request.onsuccess = function () {
-        // If the database deletion was successful, remove it from the screen
-        liElement.remove();
-        console.log(`Task ${taskId} deleted successfully.`);
-    };
-
-    request.onerror = function () {
-        console.error("Failed to delete task.");
-    };
+// 4. DELETE A TASK FROM CLOUD
+async function deleteTaskFromCloud(taskId) {
+    try {
+        // Point exactly to the document and delete it
+        await deleteDoc(doc(db, "tasks", taskId));
+    } catch (e) {
+        console.error("Error deleting document: ", e);
+    }
 }
 
 
 // ==========================================
-// 3. INDEXED-DB LOGIC (Advanced Data Storage)
+// 3. PWA INSTALLATION LOGIC
 // ==========================================
-let db;
-// Open (or create) a database called 'TodoDatabase', version 1
-const dbRequest = indexedDB.open('TodoDatabase', 1);
-
-// This runs ONLY when the database is first created or the version number increases
-dbRequest.onupgradeneeded = function (event) {
-    db = event.target.result;
-    // Create an "object store" (like a table) called 'tasks'
-    // 'autoIncrement: true' automatically assigns a unique ID to each new task
-    db.createObjectStore('tasks', { keyPath: 'id', autoIncrement: true });
-};
-
-// This runs every time the app successfully connects to the database
-dbRequest.onsuccess = function (event) {
-    db = event.target.result;
-    loadTasks(); // Fetch existing tasks and display them
-};
-
-// Function to save a new task into the database
-function saveTaskToDB(taskText) {
-    const transaction = db.transaction(['tasks'], 'readwrite');
-    const store = transaction.objectStore('tasks');
-
-    // Add the task as an object
-    store.add({ text: taskText });
-}
-
-// Function to pull all tasks from the database and display them
-function loadTasks() {
-    taskList.innerHTML = ''; // Clear the visual list first
-
-    const transaction = db.transaction(['tasks'], 'readonly');
-    const store = transaction.objectStore('tasks');
-    const request = store.getAll();
-
-    request.onsuccess = function () {
-        const tasks = request.result;
-        tasks.forEach(task => {
-            // task.id is generated automatically by IndexedDB
-            renderTask(task.text, task.id);
-        });
-    };
-}
-
-
-// ==========================================
-// PWA INSTALLATION LOGIC
-// ==========================================
+// Define the missing variables here!
+let deferredPrompt;
+const installBtn = document.getElementById('installBtn');
 
 // 1. Listen for the browser's install event
 window.addEventListener('beforeinstallprompt', (e) => {
