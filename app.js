@@ -24,21 +24,20 @@ const taskInput = document.getElementById('taskInput');
 const addBtn = document.getElementById('addBtn');
 const taskList = document.getElementById('taskList');
 
-// 1. ADD A TASK TO CLOUD
-addBtn.addEventListener('click', async () => {
+// 1. ADD A TASK TO CLOUD (Updated for Offline)
+addBtn.addEventListener('click', () => { // <-- Removed 'async'
     const taskText = taskInput.value.trim();
     if (taskText === '') return;
 
-    try {
-        // Send data to the 'tasks' collection in Firestore
-        await addDoc(collection(db, "tasks"), {
-            text: taskText,
-            timestamp: new Date() // Good practice for sorting later
-        });
-        taskInput.value = '';
-    } catch (e) {
-        console.error("Error adding document: ", e);
-    }
+    // Fire off the save command, but don't 'await' it!
+    // Firebase will queue it locally and sync it later automatically.
+    addDoc(collection(db, "tasks"), {
+        text: taskText,
+        timestamp: new Date()
+    }).catch(e => console.error("Error: ", e));
+
+    // Clear the input instantly so the UI feels fast
+    taskInput.value = '';
 });
 
 // 2. LISTEN FOR CHANGES (Real-time Sync)
