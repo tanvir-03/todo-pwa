@@ -1,36 +1,46 @@
 // ==========================================
 // UI & DATABASE LOGIC (app.js)
 // ==========================================
-const { collection, addDoc, deleteDoc, doc, onSnapshot, updateDoc } = window.firestoreLib;
+const { collection, addDoc, deleteDoc, doc, onSnapshot, updateDoc, query, where } = window.firestoreLib;
 const db = window.db;
+const auth = window.auth;
 
 const taskInput = document.getElementById('taskInput');
 const addBtn = document.getElementById('addBtn');
 const taskList = document.getElementById('taskList');
 
-// 1. ADD A TASK
+// 1. ADD A TASK (Now stamped with the user's ID)
 addBtn.addEventListener('click', () => {
     const taskText = taskInput.value.trim();
-    if (taskText === '') return;
+    if (taskText === '' || !auth.currentUser) return; // Wait until auth is ready
 
     addDoc(collection(db, "tasks"), {
         text: taskText,
         completed: false,
-        timestamp: new Date()
+        timestamp: new Date(),
+        userId: auth.currentUser.uid // <-- Stamps the task with the secure user ID!
     }).catch(e => console.error("Error: ", e));
 
     taskInput.value = '';
 });
 
-// 2. LISTEN FOR CHANGES (Real-time Sync)
-onSnapshot(collection(db, "tasks"), (snapshot) => {
-    taskList.innerHTML = '';
+// 2. LISTEN FOR CHANGES (Filtered strictly for THIS user's tasks)
+// We use 'onAuthStateChanged' to make sure auth has finished loading before we query Firestore
+auth.onAuthStateChanged((user) => {
+    if (user) {
+        // Query only tasks where userId matches the current logged-in guest
+        const q = query(collection(db, "tasks"), where("userId", "==", user.uid));
 
-    const tasks = [];
-    snapshot.forEach(doc => tasks.push({ id: doc.id, ...doc.data() }));
-    tasks.sort((a, b) => b.timestamp - a.timestamp);
+        onSnapshot(q, (snapshot) => {
+            taskList.innerHTML = '';
 
-    tasks.forEach(task => renderTask(task));
+            const tasks = [];
+            snapshot.forEach(doc => tasks.push({ id: doc.id, ...doc.data() }));
+            tasks.sort((a, b) => b.timestamp - a.timestamp);
+
+            tasks.forEach(task => renderTask(task));
+        });
+    }
 });
 
 // 3. RENDER THE UI
