@@ -12,6 +12,13 @@
     <div class="container">
       <h1>My Tasks</h1>
 
+      <div id="auth-container" style="margin-bottom: 20px">
+        <button id="googleLoginBtn" class="add-btn">Sign in with Google</button>
+        <button id="logoutBtn" class="delete-btn" style="display: none">
+          Sign Out
+        </button>
+      </div>
+
       <button id="installBtn" class="install-button">
         Install to Home Screen
       </button>
@@ -49,10 +56,12 @@
         where,
       } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
-      // Import Auth tools for Anonymous Sign-In
+      // 1. IMPORT GOOGLE AUTH TOOLS (Removed Anonymous Auth)
       import {
         getAuth,
-        signInAnonymously,
+        GoogleAuthProvider,
+        signInWithPopup,
+        signOut,
       } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 
       // Paste YOUR configuration object here
@@ -71,13 +80,13 @@
 
       // Initialize Authentication and sign in the user invisibly
       const auth = getAuth(app);
-      signInAnonymously(auth).catch((error) => {
-        console.error("Anonymous auth error:", error);
-      });
 
       // Attach Firebase objects to the global window for app.js to use
       window.db = db;
       window.auth = auth; // Expose auth so app.js can get the User ID
+
+      // 2. EXPOSE AUTH TOOLS TO APP.JS
+      window.authLib = { GoogleAuthProvider, signInWithPopup, signOut };
       window.firestoreLib = {
         collection,
         addDoc,

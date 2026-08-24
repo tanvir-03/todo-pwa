@@ -1,11 +1,15 @@
-const CACHE_NAME = 'my-pwa-cache-v8';
+const CACHE_NAME = 'my-pwa-cache-v11';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',
     '/style.css',
     '/app.js',
     '/pwa.js',
-    '/offline-image.png'
+    '/offline-image.png',
+    '/favicon.ico',
+    '/icons/icon-192.png',
+    '/icons/icon-360.png',
+    '/icons/icon-512.png',
 ];
 
 self.addEventListener('install', event => {

@@ -26,20 +26,47 @@ addBtn.addEventListener('click', () => {
 
 // 2. LISTEN FOR CHANGES (Filtered strictly for THIS user's tasks)
 // We use 'onAuthStateChanged' to make sure auth has finished loading before we query Firestore
+const { GoogleAuthProvider, signInWithPopup, signOut } = window.authLib;
+
+// Grab the new buttons
+const googleLoginBtn = document.getElementById('googleLoginBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+const inputArea = document.querySelector('.input-area'); // To hide/show the add task input
+
+// 1. LOGIN BUTTON CLICK
+googleLoginBtn.addEventListener('click', () => {
+    const provider = new GoogleAuthProvider();
+    signInWithPopup(auth, provider).catch(error => console.error("Login failed:", error));
+});
+
+// 2. LOGOUT BUTTON CLICK
+logoutBtn.addEventListener('click', () => {
+    signOut(auth).catch(error => console.error("Logout failed:", error));
+});
+
+// 3. LISTEN FOR AUTH CHANGES
 auth.onAuthStateChanged((user) => {
     if (user) {
-        // Query only tasks where userId matches the current logged-in guest
-        const q = query(collection(db, "tasks"), where("userId", "==", user.uid));
+        // USER IS LOGGED IN
+        googleLoginBtn.style.display = 'none';
+        logoutBtn.style.display = 'inline-block';
+        inputArea.style.display = 'flex'; // Show the task input box
 
+        // Fetch this specific Google user's tasks
+        const q = query(collection(db, "tasks"), where("userId", "==", user.uid));
         onSnapshot(q, (snapshot) => {
             taskList.innerHTML = '';
-
             const tasks = [];
             snapshot.forEach(doc => tasks.push({ id: doc.id, ...doc.data() }));
             tasks.sort((a, b) => b.timestamp - a.timestamp);
-
             tasks.forEach(task => renderTask(task));
         });
+    } else {
+        // USER IS LOGGED OUT
+        googleLoginBtn.style.display = 'inline-block';
+        logoutBtn.style.display = 'none';
+        inputArea.style.display = 'none'; // Hide task input so they can't add offline
+        taskList.innerHTML = '<li>Please sign in to view your tasks.</li>';
     }
 });
 
