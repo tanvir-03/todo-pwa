@@ -1,0 +1,42 @@
+name: CI - Validate PWA
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure firebase-config.js is not committed
+        run: |
+          if [ -f "firebase-config.js" ]; then
+            echo "Error: firebase-config.js must not be committed to Git!"
+            exit 1
+          fi
+
+      - name: Verify required PWA files exist
+        run: |
+          for file in index.html style.css app.js pwa.js sw.js manifest.json; do
+            if [ ! -f "$file" ]; then
+              echo "Missing required file: $file"
+              exit 1
+            fi
+          done
+
+      - name: Validate manifest.json syntax
+        run: jq empty manifest.json
+
+      - name: Verify CACHE_NAME exists in sw.js
+        run: |
+          if ! grep -q "CACHE_NAME" sw.js; then
+            echo "Error: CACHE_NAME declaration not found in sw.js"
+            exit 1
+          fi
