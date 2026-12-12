@@ -171,3 +171,7 @@ const CACHE_NAME = "todo-pwa-v2";
 ```
 
 Bumping the cache version ensures returning users receive the latest application assets instead of an older cached version.
+
+![CI - Validate PWA](https://github.com/tanvir-03/todo-pwa/actions/workflows/ci.yml/badge.svg)
+![Deploy to Firebase Hosting](https://github.com/tanvir-03/todo-pwa/actions/workflows/deploy.yml/badge.svg)
+![Delete Merged Branch](https://github.com/tanvir-03/todo-pwa/actions/workflows/delete-merged-branch.yml/badge.svg)
