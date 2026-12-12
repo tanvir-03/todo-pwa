@@ -27,20 +27,33 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('fetch', event => {
+    // 1. Only handle GET requests (ignores Firebase/Firestore POST calls)
+    if (event.request.method !== 'GET') {
+        return;
+    }
+
+    // 2. Only cache your own app's files (ignores external APIs & browser extensions)
+    if (!event.request.url.startsWith(self.location.origin)) {
+        return;
+    }
+
     event.respondWith(
         caches.match(event.request).then(cachedResponse => {
-            // 1. If we have the file in cache, return it instantly
+            // If we have the file in cache, return it instantly
             if (cachedResponse) {
                 return cachedResponse;
             }
 
-            // 2. If not, fetch it from the internet...
+            // If not, fetch it from the internet...
             return fetch(event.request).then(networkResponse => {
-                // Make sure it's a valid response before caching
-                if (networkResponse && networkResponse.status === 200) {
+                // Make sure it's a valid, same-origin response before caching
+                if (
+                    networkResponse &&
+                    networkResponse.status === 200 &&
+                    networkResponse.type === 'basic'
+                ) {
                     const responseToCache = networkResponse.clone();
                     caches.open(CACHE_NAME).then(cache => {
-                        // 3. Save this new file to the cache for the next time we are offline!
                         cache.put(event.request, responseToCache);
                     });
                 }
